@@ -2,18 +2,18 @@
 
 Järjestelmä toimii kolmessa kontissa. Kaikissa on valmiiksi asennettuna LAMP-pino (Debian, Apache, MariaDB, PHP 8.4).
 
-> Tähän tiedostoon ei kirjoiteta salasanoja eikä SSH-osoitteita. SSH-osoitteet, portit ja kontin root-salasana ovat kurssin ohjeissa, ja `company_api`-tietokantakäyttäjän salasana jaetaan tiimin kesken erikseen.
+> Tähän julkiseen repoon ei kirjoiteta salasanoja eikä julkisia osoitteita. SSH-osoitteet, julkiset web-osoitteet, portit ja kontin root-salasana ovat kurssin ohjeissa, ja `company_api`-tietokantakäyttäjän salasana jaetaan tiimin kesken erikseen.
 
 ## Kontit
 
-| Rooli | Hostname | Sisäinen IP | Web |
-|---|---|---|---|
-| proxy | harri-lamp-16 | 10.0.3.116 | http://vamk.net:33016 |
-| api | harri-lamp-17 | 10.0.3.117 | http://vamk.net:33017 |
-| db | harri-lamp-18 | 10.0.3.118 | http://vamk.net:33018 |
+| Rooli | Hostname | Sisäinen IP |
+|---|---|---|
+| proxy | harri-lamp-16 | 10.0.3.116 |
+| api | harri-lamp-17 | 10.0.3.117 |
+| db | harri-lamp-18 | 10.0.3.118 |
 
 - Käyttöjärjestelmä: Debian GNU/Linux 13 (trixie) kaikissa konteissa, joten paketit asennetaan `apt`-komennolla.
-- Web-portti (3301x) ohjautuu kontin porttiin 80.
+- Jokaisella kontilla on oma julkinen web-osoite, joka ohjautuu kontin porttiin 80.
 - Tietokantaa hallitaan db-kontin phpMyAdminilla (osoite kurssin ohjeissa). Proxy-kontissa phpMyAdmin ei toimi, koska Apache on pysäytetty.
 
 ```
@@ -66,7 +66,7 @@ apt update
 apt install -y nginx
 ```
 
-- Nginx 1.26.3 on käynnissä ja näyttää oletussivun osoitteessa http://vamk.net:33016.
+- Nginx 1.26.3 on käynnissä ja näyttää oletussivun proxy-kontin julkisessa osoitteessa (`http://<proxy-osoite>/`).
 - **Kesken:** reverse proxy -asetus (`/api/` → `http://10.0.3.117:<flask-portti>`) tehdään, kun Flask-API on valmis (#6).
 
 ## api (10.0.3.117)
