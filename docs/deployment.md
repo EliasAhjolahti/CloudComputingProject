@@ -2,19 +2,19 @@
 
 Järjestelmä toimii kolmessa kontissa. Kaikissa on valmiiksi asennettuna LAMP-pino (Debian, Apache, MariaDB, PHP 8.4).
 
-> Tähän tiedostoon ei kirjoiteta salasanoja. Kontin root-salasana on kurssin ohjeissa, ja `company_api`-tietokantakäyttäjän salasana jaetaan tiimin kesken erikseen.
+> Tähän tiedostoon ei kirjoiteta salasanoja eikä SSH-osoitteita. SSH-osoitteet, portit ja kontin root-salasana ovat kurssin ohjeissa, ja `company_api`-tietokantakäyttäjän salasana jaetaan tiimin kesken erikseen.
 
 ## Kontit
 
-| Rooli | Hostname | Sisäinen IP | SSH | Web |
-|---|---|---|---|---|
-| proxy | harri-lamp-16 | 10.0.3.116 | `ssh root@vamk.net -p 23016` | http://vamk.net:33016 |
-| api | harri-lamp-17 | 10.0.3.117 | `ssh root@vamk.net -p 23017` | http://vamk.net:33017 |
-| db | harri-lamp-18 | 10.0.3.118 | `ssh root@vamk.net -p 23018` | http://vamk.net:33018 |
+| Rooli | Hostname | Sisäinen IP | Web |
+|---|---|---|---|
+| proxy | harri-lamp-16 | 10.0.3.116 | http://vamk.net:33016 |
+| api | harri-lamp-17 | 10.0.3.117 | http://vamk.net:33017 |
+| db | harri-lamp-18 | 10.0.3.118 | http://vamk.net:33018 |
 
 - Käyttöjärjestelmä: Debian GNU/Linux 13 (trixie) kaikissa konteissa, joten paketit asennetaan `apt`-komennolla.
 - Web-portti (3301x) ohjautuu kontin porttiin 80.
-- phpMyAdmin: `http://vamk.net:3301x/phpmyadmin/`. Proxy-kontissa se ei toimi, koska Apache on pysäytetty.
+- Tietokantaa hallitaan db-kontin phpMyAdminilla (osoite kurssin ohjeissa). Proxy-kontissa phpMyAdmin ei toimi, koska Apache on pysäytetty.
 
 ```
 Desktop-sovellus ──HTTP──▶ proxy: Nginx ──▶ api: Flask ──▶ db: MariaDB
@@ -25,30 +25,32 @@ Desktop-sovellus ──HTTP──▶ proxy: Nginx ──▶ api: Flask ──▶
 
 Avain tehdään kerran omalla koneella ja kopioidaan jokaiseen konttiin. Salasanalla kirjautuminen toimii edelleen.
 
+Korvaa `<käyttäjä>`, `<osoite>` ja `<portti>` kurssin ohjeiden tiedoilla.
+
 ```powershell
 ssh-keygen -t ed25519
-type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@vamk.net -p 23016 "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <käyttäjä>@<osoite> -p <portti> "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
 ```
 
-Kopiointi toistetaan porteille 23017 ja 23018. Käytä aina `>>`, ettei muiden avaimia korvata.
+Kopiointi toistetaan jokaisen kontin portille. Käytä aina `>>`, ettei muiden avaimia korvata.
 
 Pikanimet saa tiedostoon `~/.ssh/config`:
 
 ```
 Host proxy
-    HostName vamk.net
-    Port 23016
-    User root
+    HostName <osoite>
+    Port <proxy-kontin portti>
+    User <käyttäjä>
 
 Host api
-    HostName vamk.net
-    Port 23017
-    User root
+    HostName <osoite>
+    Port <api-kontin portti>
+    User <käyttäjä>
 
 Host db
-    HostName vamk.net
-    Port 23018
-    User root
+    HostName <osoite>
+    Port <db-kontin portti>
+    User <käyttäjä>
 ```
 
 Tämän jälkeen yhteys avautuu komennoilla `ssh proxy`, `ssh api` ja `ssh db`.
