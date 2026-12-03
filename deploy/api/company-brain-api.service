@@ -1,0 +1,15 @@
+# systemd service for the Flask API in the api container.
+# Install: cp to /etc/systemd/system/, then systemctl enable --now company-brain-api
+[Unit]
+Description=Company Brain Flask API
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/company-brain/api
+ExecStart=/opt/company-brain/api/.venv/bin/gunicorn --workers 2 --bind 10.0.3.117:5000 app:app
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
