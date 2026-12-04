@@ -4,6 +4,8 @@ The desktop app never talks to the database. All data comes from the Flask
 API through Nginx: app -> Nginx (proxy) -> Flask (api) -> MariaDB (db).
 """
 
+from urllib.parse import quote
+
 import requests
 
 
@@ -11,7 +13,12 @@ class ApiError(Exception):
     """Raised when the API cannot be reached or returns an error.
 
     The message is in Finnish because it is shown to the user as is.
+    status is the HTTP status code (e.g. 404), or None for network errors.
     """
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
 
 
 class ApiClient:
@@ -42,8 +49,14 @@ class ApiClient:
             # Wrong address, server down, or no network.
             raise ApiError(f"API-yhteys epäonnistui ({self.base_url})") from None
         except requests.HTTPError as e:
-            # The API answered with an error, e.g. 404 or 500.
-            raise ApiError(f"API palautti virheen {e.response.status_code}") from None
+            # The API answered with an error, e.g. 404 or 500. Our API sends
+            # {"error": "..."} with a Finnish message; use it when present.
+            status = e.response.status_code
+            try:
+                message = e.response.json()["error"]
+            except (ValueError, KeyError, TypeError):
+                message = f"API palautti virheen {status}"
+            raise ApiError(message, status) from None
         except ValueError:
             # The body was not valid JSON (e.g. an HTML error page).
             raise ApiError("API palautti virheellistä dataa") from None
@@ -59,3 +72,22 @@ class ApiClient:
         organisation_name, support_email and site.
         """
         return self._get("/api/customers", params={"q": q})
+
+    def get_customer(self, customer_id):
+        """GET /api/customers/<id>. One customer with the lists laptops,
+        agreements (each with an `active` flag) and tickets."""
+        return self._get(f"/api/customers/{_path(customer_id)}")
+
+    def get_laptop(self, device_id):
+        """GET /api/laptops/<id>. One laptop with its owner (`owner`)."""
+        return self._get(f"/api/laptops/{_path(device_id)}")
+
+    def get_laptop_tickets(self, device_id):
+        """GET /api/laptops/<id>/tickets. The laptop's tickets, newest first."""
+        return self._get(f"/api/laptops/{_path(device_id)}/tickets")
+
+
+def _path(value):
+    """Escape an ID for use in a URL path, so e.g. "/" or "?" typed by the
+    user cannot change which endpoint is called."""
+    return quote(value.strip(), safe="")
