@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication
 
 from api_client import ApiClient
 from main_window import MainWindow
+from style import STYLESHEET
 
 
 def main():
@@ -26,6 +27,8 @@ def main():
     # Every Qt app needs exactly one QApplication. It runs the event loop.
     app = QApplication(sys.argv)
     app.setApplicationName("Company Brain")
+    # One stylesheet for the whole app, see style.py.
+    app.setStyleSheet(STYLESHEET)
 
     window = MainWindow(ApiClient(base_url))
     window.show()
