@@ -2,7 +2,7 @@
 
 Flask-API api-kontissa. Asiakassovellus käyttää sitä Nginxin kautta: `http://<proxy-osoite>/api/...` (osoite kurssin ohjeissa).
 
-- Kaikki vastaukset ovat JSONia (UTF-8).
+- Vastaukset ovat JSONia (UTF-8), paitsi PDF-endpoint, joka palauttaa PDF-tiedoston.
 - Päivämäärät ovat ISO 8601 -muodossa: `2026-10-01` tai `2026-11-20T17:30:00`.
 - Puuttuva arvo on `null`.
 - Virheet palautetaan muodossa `{"error": "viesti"}` ja sopivalla HTTP-tilakoodilla.
@@ -14,6 +14,9 @@ Flask-API api-kontissa. Asiakassovellus käyttää sitä Nginxin kautta: `http:/
 | GET | `/api/customers/{customerId}` | Asiakas, kannettavat, sopimukset ja tiketit |
 | GET | `/api/laptops/{deviceId}` | Kannettava ja sen omistaja |
 | GET | `/api/laptops/{deviceId}/tickets` | Kannettavan tiketit |
+| GET | `/api/agreements/{agreementId}/pdf` | Sopimuksen PDF-tiedosto |
+| GET | `/api/guides?q=` | Ohjeiden haku |
+| GET | `/api/guides/{guideId}` | Yksi ohje Markdownina |
 
 ---
 
@@ -157,3 +160,69 @@ Esimerkki: `GET /api/laptops/LT-1042/tickets` palauttaa tiketit `HD-230` ja `HD-
 |---|---|
 | `200` | Kannettava löytyi. Lista voi olla tyhjä `[]`, jos tikettejä ei ole. |
 | `404` | `{"error": "Kannettavaa LT-9999 ei löydy"}` |
+
+---
+
+## GET /api/agreements/{agreementId}/pdf
+
+Sopimuksen PDF-tiedosto. Selain ja sovellus näyttävät sen suoraan (`Content-Disposition: inline`), ja tallennettaessa tiedostonimi on `{agreementId}.pdf`.
+
+PDF:t ovat repossa kansiossa `data/agreements/`. Tietokannan sarake `agreements.pdf_path` on polku suhteessa `data/`-kansioon, esim. `agreements/agr-001-2026.pdf`. Api-kontissa `git pull` tuo uudet PDF:t, eikä niitä tarvitse kopioida erikseen.
+
+Esimerkki: `GET /api/agreements/AGR-001-2026/pdf`
+
+| Tilakoodi | Milloin |
+|---|---|
+| `200` | PDF-tiedosto (`Content-Type: application/pdf`) |
+| `404` | `{"error": "Sopimusta AGR-999 ei löydy"}` |
+| `404` | `{"error": "Sopimuksen AGR-001-2026 PDF-tiedostoa ei löydy"}`: sopimus on tietokannassa, mutta tiedosto puuttuu |
+
+Sopimusten tunnukset saa asiakkaan tiedoista: `GET /api/customers/{customerId}` → `agreements[].agreement_id`.
+
+---
+
+## GET /api/guides
+
+Hakee ohjeita otsikosta ja sisällöstä. Kirjainkoolla ei ole väliä. Tulokset otsikon mukaan aakkosjärjestyksessä, enintään 50. Lista ei sisällä ohjeen tekstiä: hae se `GET /api/guides/{guideId}`.
+
+| Parametri | Pakollinen | Kuvaus |
+|---|---|---|
+| `q` | Ei | Hakusana. Tyhjä tai puuttuva palauttaa kaikki ohjeet. |
+
+Esimerkki: `GET /api/guides?q=loan`
+
+```json
+[
+  {
+    "guide_id": 1,
+    "title": "After-hours hardware failure and loan laptops",
+    "updated_at": "2026-12-01T10:00:00"
+  }
+]
+```
+
+Ei osumia: `[]` (tilakoodi `200`).
+
+---
+
+## GET /api/guides/{guideId}
+
+Yksi ohje ja sen nykyinen sisältö Markdownina (`content_md`). `guideId` on kokonaisluku.
+
+Esimerkki: `GET /api/guides/1` (sisältö lyhennetty)
+
+```json
+{
+  "guide_id": 1,
+  "title": "After-hours hardware failure and loan laptops",
+  "updated_at": "2026-12-01T10:00:00",
+  "content_md": "# After-Hours Hardware Failure & Loan Laptops\n\nStaffed Service Desk hours are **Monday to Friday, 08:00–16:00 (Europe/Helsinki)**.\n\n## Steps for Duty Technician\n1. ..."
+}
+```
+
+Desktop-sovellus voi näyttää sisällön muotoiltuna esim. `QTextBrowser.setMarkdown()`-metodilla.
+
+| Tilakoodi | Milloin |
+|---|---|
+| `200` | Ohje löytyi |
+| `404` | `{"error": "Ohjetta 99 ei löydy"}` |
