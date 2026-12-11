@@ -113,3 +113,55 @@ Testattu:
 |---|---|
 | api (10.0.3.117) | Yhteys toimii |
 | proxy (10.0.3.116) | `ERROR 1130: Host '10.0.3.116' is not allowed to connect` |
+
+## Tietokannan alustus ja datan lataus
+
+### Vaatimukset
+
+- MySQL-palvelin, jossa on tietokanta `company_brain`
+- `api/.env` täytettynä (kopioi `api/.env.example`): `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` ja tarvittaessa `DB_NAME` (oletus `company_brain`)
+- Riippuvuudet: `pip install -r api/requirements.txt` (tarvitaan `pymysql` ja `python-dotenv`)
+
+### 1. Tietokannan luonti (kerran, admin-tunnuksilla)
+
+Latausskripti ei luo eikä poista tietokantaa, joten `company_api`-käyttäjälle ei tarvita `CREATE DATABASE`- tai `DROP`-oikeuksia. Aja kerran esimerkiksi rootilla:
+
+```sql
+CREATE DATABASE IF NOT EXISTS company_brain
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+GRANT SELECT, INSERT, UPDATE, CREATE ON company_brain.* TO 'company_api'@'%';
+```
+
+### 2. Taulujen luonti ja datan lataus
+
+Projektin juuresta:
+
+```bash
+python scripts/load_data.py
+```
+
+Skripti luo puuttuvat taulut (`db/schema.sql`), lukee datan `data/`-kansiosta ja lisää uudet rivit tai päivittää olemassa olevat (`INSERT ... ON DUPLICATE KEY UPDATE`). Sen voi ajaa monta kertaa: tuplariveja ei synny, eikä mitään poisteta. Data-tiedostoista poistetut rivit eivät kuitenkaan poistu kannasta.
+
+### Datatiedostot
+
+| Tiedosto | Taulu |
+|---|---|
+| `data/customers.csv` | `customers` |
+| `data/laptops.csv` | `laptops` |
+| `data/agreements.csv` | `agreements` |
+| `data/tickets.json` | `tickets` |
+| `data/guides/*.md` | `guides` |
+
+- Tiedoston nimi on taulun nimi, ja sarakkeiden nimet vastaavat taulun sarakkeita.
+- Tyhjä CSV-kenttä tallennetaan NULL-arvona. JSON:ssa käytetään `null`.
+- Tukiohjeen otsikko luetaan md-tiedoston alun front matterista (`---`, `title: ...`, `---`). Otsikko on ohjeen avain, joten otsikon vaihto luo uuden rivin.
+
+### Jos tietokanta on luotu vanhalla skeemalla
+
+Aiempi `schema.sql` loi `guides`-taululle ei uniikkia avainta. Lisää se kerran käsin:
+
+```sql
+ALTER TABLE guides ADD UNIQUE KEY uq_guides_title (title);
+```
