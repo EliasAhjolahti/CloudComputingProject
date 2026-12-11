@@ -66,17 +66,86 @@ apt update
 apt install -y nginx
 ```
 
-- Nginx 1.26.3 on käynnissä ja näyttää oletussivun proxy-kontin julkisessa osoitteessa (`http://<proxy-osoite>/`).
-- **Kesken:** reverse proxy -asetus (`/api/` → `http://10.0.3.117:<flask-portti>`) tehdään, kun Flask-API on valmis (#6).
+### Reverse proxy
+
+Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
+
+| Polku | Toiminta |
+|---|---|
+| `/api/` | Välitetään sellaisenaan Flask-API:lle osoitteeseen `10.0.3.117:5000` |
+| muut | `404` |
+
+Asennus (asetustiedosto kopioidaan omalta koneelta repon juuresta):
+
+```powershell
+scp deploy\proxy\company-brain.conf proxy:/etc/nginx/sites-available/
+```
+
+Proxy-kontissa:
+
+```bash
+ln -s /etc/nginx/sites-available/company-brain.conf /etc/nginx/sites-enabled/
+rm /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+```
+
+`nginx -t` tarkistaa asetukset ennen käyttöönottoa. `reload` lukee ne uudelleen katkaisematta käynnissä olevia yhteyksiä.
 
 ## api (10.0.3.117)
 
-- Kontti on vielä alkuperäisessä tilassa. Flask-API asennetaan tähän #6:ssa.
-- MariaDB-asiakasohjelmalla voi testata tietokantayhteyden:
+Flask-API ajetaan gunicornilla systemd-palveluna `company-brain-api`:
+
+- Koodi: `/opt/company-brain` (klooni tästä reposta), API kansiossa `api/`
+- Python-ympäristö: `/opt/company-brain/api/.venv`
+- Kuuntelee vain sisäverkkoa: `10.0.3.117:5000`, 2 työprosessia
+- Ajetaan `www-data`-käyttäjänä, ei rootina
+- Käynnistyy kontin käynnistyessä ja uudelleen, jos se kaatuu
+- Palvelun määrittely: [`deploy/api/company-brain-api.service`](../deploy/api/company-brain-api.service)
+
+### Asennus
 
 ```bash
-mysql -h 10.0.3.118 -u company_api -p company_brain -e "SELECT * FROM customers;"
+apt update
+apt install -y git python3-venv curl
+git clone https://github.com/EliasAhjolahti/CloudComputingProject.git /opt/company-brain
+cd /opt/company-brain/api
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env
+nano .env
 ```
+
+Kirjoita `.env`-tiedostoon `company_api`-käyttäjän salasana riville `DB_PASSWORD=`. Muut arvot ovat valmiina [`api/.env.example`](../api/.env.example):ssa. Rajaa tiedoston lukuoikeus ja käynnistä palvelu:
+
+```bash
+chown root:www-data .env && chmod 640 .env
+cp /opt/company-brain/deploy/api/company-brain-api.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now company-brain-api
+```
+
+`chmod 640`: vain root voi muokata tiedostoa, ja vain palvelu (`www-data`) voi lukea sen. `.env` ei ole gitissä.
+
+### Uuden version päivitys
+
+Kun muutokset on mergattu `main`-haaraan:
+
+```bash
+cd /opt/company-brain
+git switch main
+git pull
+systemctl restart company-brain-api
+```
+
+Jos `requirements.txt` muuttui, asenna riippuvuudet ennen uudelleenkäynnistystä:
+
+```bash
+/opt/company-brain/api/.venv/bin/pip install -r /opt/company-brain/api/requirements.txt
+```
+
+Sopimusten PDF:t (`data/agreements/`) tulevat samalla `git pull`:lla.
+
+**Haaran testaaminen ennen mergeä:** `git fetch`, `git switch <haara>` ja `systemctl restart company-brain-api`. Palauta kontti testin jälkeen `main`-haaraan samoilla komennoilla.
 
 ## db (10.0.3.118)
 
@@ -113,3 +182,23 @@ Testattu:
 |---|---|
 | api (10.0.3.117) | Yhteys toimii |
 | proxy (10.0.3.116) | `ERROR 1130: Host '10.0.3.116' is not allowed to connect` |
+
+## Tarkistus
+
+| Mitä | Missä | Komento | Odotettu tulos |
+|---|---|---|---|
+| API käynnissä | api | `systemctl status company-brain-api --no-pager` | `active (running)` |
+| API vastaa suoraan | api | `curl http://10.0.3.117:5000/api/health` | `{"status":"ok"}` |
+| API vastaa Nginxin kautta | selain | `http://<proxy-osoite>/api/health` | `{"status":"ok"}` |
+| API saa dataa kannasta | selain | `http://<proxy-osoite>/api/customers` | 3 asiakasta JSONina |
+| Nginxin asetukset | proxy | `nginx -t` | `syntax is ok`, `test is successful` |
+| Kanta rajattu | proxy | `mysql -h 10.0.3.118 -u company_api -p company_brain` | `ERROR 1130 ... not allowed` |
+
+## Vianetsintä
+
+| Oire | Tarkista |
+|---|---|
+| Selain näyttää Nginxin `502 Bad Gateway` | API ei ole käynnissä: `systemctl status company-brain-api` api-kontissa |
+| API ei käynnisty | Lokit: `journalctl -u company-brain-api -n 50 --no-pager` |
+| API palauttaa virheen 500 | Tietokantayhteys: tarkista `.env` ja testaa `mysql`-komennolla api-kontista (ks. yllä) |
+| Uusi endpoint palauttaa 404 | Kontti on väärässä haarassa tai ei päivitetty: `git -C /opt/company-brain status` |
