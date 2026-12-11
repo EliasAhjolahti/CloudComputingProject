@@ -113,3 +113,21 @@ Testattu:
 |---|---|
 | api (10.0.3.117) | Yhteys toimii |
 | proxy (10.0.3.116) | `ERROR 1130: Host '10.0.3.116' is not allowed to connect` |
+
+## Sopimukset ja ohjeet (#10)
+
+- Sopimus-PDF:t: `data/agreements/*.pdf`. Tiedot (asiakas, nimi, voimassaolo, lainakone kyllä/ei, PDF-polku): `data/agreements/agreements.csv`.
+- Ohjeet: `data/guides/*.md`. Tiedoston nimi ilman `.md`-päätettä on ohjeen tunniste (`guides.slug`), ja ohjeiden väliset linkit viittaavat tiedostonimiin, esim. `[Loan device policy](loan-device-policy.md)`.
+- API lukee PDF:t repon `data/`-kansiosta, joten api-kontissa `git pull` tuo uudet PDF:t.
+
+Tuonti tietokantaan:
+
+1. **Kerran:** aja `db/migrations/001_loan_laptop_and_guide_slug.sql` phpMyAdminissa (SQL-välilehti). Se lisää sarakkeet `agreements.loan_laptop` ja `guides.slug`. `company_api`-käyttäjällä ei ole ALTER-oikeutta.
+2. **Aina kun sopimuksia tai ohjeita muutetaan:** aja api-kontissa (tai omalla koneella SSH-tunnelin kautta)
+
+```bash
+cd /opt/company-brain
+python3 scripts/import_content.py
+```
+
+Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päivittää olemassa olevat rivit eikä luo kaksoiskappaleita. `--dry-run` tarkistaa tiedostot kirjoittamatta tietokantaan.
