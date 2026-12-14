@@ -9,8 +9,11 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QTableWidget,
@@ -84,6 +87,21 @@ def label(text, name=None):
 def hint(text):
     """Small grey help text."""
     return label(text, "hint")
+
+
+def search_row(placeholder, on_search):
+    """Search field + "Hae" button. Enter in the field also searches."""
+    field = QLineEdit()
+    field.setPlaceholderText(placeholder)
+    field.setClearButtonEnabled(True)
+    field.returnPressed.connect(on_search)
+    button = QPushButton("Hae")
+    button.clicked.connect(on_search)
+    row = QHBoxLayout()
+    row.setSpacing(10)
+    row.addWidget(field)
+    row.addWidget(button)
+    return field, button, row
 
 
 def page_layout(inner_layout):

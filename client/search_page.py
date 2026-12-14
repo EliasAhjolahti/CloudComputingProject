@@ -1,24 +1,9 @@
 """Search pages: customers (name or ID) and devices (device ID)."""
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
-from widgets import Card, fill_table, hint, label, make_table, page_layout, row_data
-
-
-def _search_row(placeholder, on_search):
-    """Search field + "Hae" button. Enter in the field also searches."""
-    field = QLineEdit()
-    field.setPlaceholderText(placeholder)
-    field.setClearButtonEnabled(True)
-    field.returnPressed.connect(on_search)
-    button = QPushButton("Hae")
-    button.clicked.connect(on_search)
-    row = QHBoxLayout()
-    row.setSpacing(10)
-    row.addWidget(field)
-    row.addWidget(button)
-    return field, button, row
+from widgets import Card, fill_table, hint, label, make_table, page_layout, row_data, search_row
 
 
 class CustomerSearchPage(QWidget):
@@ -31,7 +16,7 @@ class CustomerSearchPage(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.search_input, self.search_button, search_row = _search_row(
+        self.search_input, self.search_button, row = search_row(
             "Hae asiakasta nimellä tai tunnuksella, esim. CUST-002", self._search
         )
 
@@ -53,7 +38,7 @@ class CustomerSearchPage(QWidget):
 
         layout = QVBoxLayout()
         layout.addWidget(label("Asiakkaat", "pageTitle"))
-        layout.addLayout(search_row)
+        layout.addLayout(row)
         layout.addWidget(results)
         layout.addStretch()
         self.setLayout(page_layout(layout))
@@ -81,7 +66,7 @@ class DeviceSearchPage(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.search_input, self.search_button, search_row = _search_row(
+        self.search_input, self.search_button, row = search_row(
             "Laitetunnus, esim. LT-1042", self._search
         )
 
@@ -93,7 +78,7 @@ class DeviceSearchPage(QWidget):
 
         layout = QVBoxLayout()
         layout.addWidget(label("Laitteet", "pageTitle"))
-        layout.addLayout(search_row)
+        layout.addLayout(row)
         layout.addWidget(info)
         layout.addStretch()
         self.setLayout(page_layout(layout))
