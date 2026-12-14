@@ -31,7 +31,7 @@ Sovellus hakee käynnistyessä kaikki asiakkaat. Hakukenttä rajaa tuloksia nime
 
 ## Käyttö
 
-- **Sivupalkki:** *Laitteet* (haku laitetunnuksella), *Asiakkaat* (haku nimellä tai tunnuksella) ja *Tukiohjeet* (haku hakusanalla). *Kysy* tulee myöhemmin.
+- **Sivupalkki:** *Laitteet* (haku laitetunnuksella), *Asiakkaat* (haku nimellä tai tunnuksella) ja *Tukiohjeet* (haku hakusanalla).
 - **Haku:** asiakkaan nimi tai tunnus (`CUST-002`) listaa asiakkaat. Laitetunnus (`LT-1042`) avaa suoraan kannettavan.
 - **Asiakas:** tuplaklikkaa hakutulosta. Näkymässä perustiedot, tukisopimukset (Voimassa / Päättynyt / Tuleva), rekisteröidyt laitteet linkkeinä ja tiketit.
 - **Kannettava:** klikkaa laitetta asiakkaan näkymässä. Näkymässä tiedot, omistaja (linkki asiakkaaseen) ja tiketit.
