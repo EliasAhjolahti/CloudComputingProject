@@ -35,9 +35,10 @@ LAPTOP_COLUMNS = (
     "operating_system, site, status"
 )
 # `active` is true when today falls within the agreement's validity period.
+# `loan_laptop` tells whether the agreement includes a loan laptop.
 AGREEMENT_COLUMNS = (
     "agreement_id, customer_id, title, support_plan, valid_from, valid_until, "
-    "(CURDATE() BETWEEN valid_from AND valid_until) AS active"
+    "loan_laptop, (CURDATE() BETWEEN valid_from AND valid_until) AS active"
 )
 TICKET_COLUMNS = (
     "ticket_id, customer_id, device_id, opened_at, title, description, "
@@ -66,10 +67,11 @@ def get_laptop_or_404(device_id):
     return laptop
 
 
-def bool_active(agreements):
-    """MariaDB returns the `active` comparison as 0/1; turn it into true/false."""
+def bool_flags(agreements):
+    """MariaDB returns `active` and `loan_laptop` as 0/1; turn them into true/false."""
     for agreement in agreements:
         agreement["active"] = bool(agreement["active"])
+        agreement["loan_laptop"] = bool(agreement["loan_laptop"])
     return agreements
 
 
@@ -115,7 +117,7 @@ def get_customer(customer_id):
         f"SELECT {LAPTOP_COLUMNS} FROM laptops WHERE customer_id = %s ORDER BY device_id",
         (customer_id,),
     )
-    customer["agreements"] = bool_active(
+    customer["agreements"] = bool_flags(
         query_all(
             f"SELECT {AGREEMENT_COLUMNS} FROM agreements WHERE customer_id = %s "
             "ORDER BY valid_from",
@@ -179,13 +181,15 @@ def get_agreement_pdf(agreement_id):
 def search_guides():
     """Search guides by title or content. Without q, returns all guides.
     The list has no content; fetch one guide for its Markdown."""
-    q = request.args.get("q", "").strip()
+    # A hyphen and a space match each other: "after hours" finds "After-hours".
+    q = request.args.get("q", "").strip().replace("-", " ")
     pattern = f"%{q}%"
     guides = query_all(
         f"""
         SELECT {GUIDE_SUMMARY_COLUMNS}
         FROM guides
-        WHERE title LIKE %s OR content_md LIKE %s
+        WHERE REPLACE(title, '-', ' ') LIKE %s
+           OR REPLACE(content_md, '-', ' ') LIKE %s
         ORDER BY title
         LIMIT 50
         """,

@@ -117,7 +117,10 @@ class CustomerPage(QWidget):
 
             self.agreements.addWidget(label(agreement["title"]), row, 0)
             self.agreements.addWidget(label(agreement["agreement_id"]), row, 1)
-            self.agreements.addWidget(hint(f"{agreement['support_plan']} · {period}"), row, 2)
+            loan = "Lainakone sisältyy" if agreement.get("loan_laptop") else "Ei lainakonetta"
+            self.agreements.addWidget(
+                hint(f"{agreement['support_plan']} · {period} · {loan}"), row, 2
+            )
             self.agreements.addWidget(status_label, row, 3)
             self.agreements.addWidget(pdf, row, 4, alignment=Qt.AlignRight)
 

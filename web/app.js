@@ -121,9 +121,10 @@ function renderAgreement(agreement) {
   const row = element("div", "list-row");
   const details = element("div", "list-row-main");
   const state = agreement.active ? "Active" : "Not currently active";
+  const loan = agreement.loan_laptop ? "Loan laptop included" : "No loan laptop";
   details.append(
     element("strong", "", agreement.title),
-    element("span", "", `${agreement.support_plan} plan · ${agreement.valid_from} to ${agreement.valid_until} · ${state}`),
+    element("span", "", `${agreement.support_plan} plan · ${agreement.valid_from} to ${agreement.valid_until} · ${loan}`),
   );
   const badge = element("span", `status-badge${agreement.active ? "" : " inactive"}`, state);
   row.append(details, badge);
