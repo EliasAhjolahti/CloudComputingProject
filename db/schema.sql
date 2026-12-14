@@ -1,19 +1,16 @@
-DROP DATABASE IF EXISTS company_brain;
+-- Tietokannan rakenne. Tämä tiedosto voidaan ajaa monta kertaa turvallisesti:
+-- taulut luodaan vain, jos niitä ei vielä ole, eikä mitään poisteta.
+-- Itse tietokantaa (company_brain) ei luoda täällä, ks. docs/deployment.md.
+-- Data ladataan data/-kansiosta skriptillä scripts/load_data.py.
 
-CREATE DATABASE company_brain
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE company_brain;
-
-CREATE TABLE customers (
+CREATE TABLE IF NOT EXISTS customers (
     customer_id VARCHAR(20) PRIMARY KEY,
     organisation_name VARCHAR(150) NOT NULL,
     support_email VARCHAR(150) NOT NULL,
     site VARCHAR(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE laptops (
+CREATE TABLE IF NOT EXISTS laptops (
     device_id VARCHAR(20) PRIMARY KEY,
     customer_id VARCHAR(20) NOT NULL,
     manufacturer VARCHAR(100) NOT NULL,
@@ -25,7 +22,7 @@ CREATE TABLE laptops (
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE agreements (
+CREATE TABLE IF NOT EXISTS agreements (
     agreement_id VARCHAR(30) PRIMARY KEY,
     customer_id VARCHAR(20) NOT NULL,
     title VARCHAR(150) NOT NULL,
@@ -37,7 +34,7 @@ CREATE TABLE agreements (
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE tickets (
+CREATE TABLE IF NOT EXISTS tickets (
     ticket_id VARCHAR(20) PRIMARY KEY,
     customer_id VARCHAR(20) NOT NULL,
     device_id VARCHAR(20) NULL,
@@ -50,12 +47,14 @@ CREATE TABLE tickets (
     FOREIGN KEY (device_id) REFERENCES laptops(device_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE guides (
+-- guide_id on AUTO_INCREMENT, joten upsert tarvitsee uniikin avaimen: otsikko
+CREATE TABLE IF NOT EXISTS guides (
     guide_id INT AUTO_INCREMENT PRIMARY KEY,
     slug VARCHAR(100) NULL UNIQUE,
     title VARCHAR(200) NOT NULL,
     content_md MEDIUMTEXT NOT NULL,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_guides_title (title)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Asiakkaat
