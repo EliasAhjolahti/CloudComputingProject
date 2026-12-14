@@ -189,14 +189,14 @@ Hakee ohjeita otsikosta ja sisällöstä. Kirjainkoolla ei ole väliä. Tulokset
 |---|---|---|
 | `q` | Ei | Hakusana. Tyhjä tai puuttuva palauttaa kaikki ohjeet. |
 
-Esimerkki: `GET /api/guides?q=loan`
+Esimerkki: `GET /api/guides?q=office`
 
 ```json
 [
   {
-    "guide_id": 1,
-    "title": "After-hours hardware failure and loan laptops",
-    "updated_at": "2026-12-01T10:00:00"
+    "guide_id": 5,
+    "title": "Loan device policy",
+    "updated_at": "2026-12-11T20:40:27"
   }
 ]
 ```
@@ -209,18 +209,18 @@ Ei osumia: `[]` (tilakoodi `200`).
 
 Yksi ohje ja sen nykyinen sisältö Markdownina (`content_md`). `guideId` on kokonaisluku.
 
-Esimerkki: `GET /api/guides/1` (sisältö lyhennetty)
+Esimerkki: `GET /api/guides/5` (sisältö lyhennetty)
 
 ```json
 {
-  "guide_id": 1,
-  "title": "After-hours hardware failure and loan laptops",
-  "updated_at": "2026-12-01T10:00:00",
-  "content_md": "# After-Hours Hardware Failure & Loan Laptops\n\nStaffed Service Desk hours are **Monday to Friday, 08:00–16:00 (Europe/Helsinki)**.\n\n## Steps for Duty Technician\n1. ..."
+  "guide_id": 5,
+  "title": "Loan device policy",
+  "updated_at": "2026-12-11T20:40:27",
+  "content_md": "# Loan device policy\n\n## Eligibility and stock\n\n- Check the customer's current support agreement before offering a loan laptop.\n- ..."
 }
 ```
 
-Desktop-sovellus voi näyttää sisällön muotoiltuna esim. `QTextBrowser.setMarkdown()`-metodilla.
+Desktop-sovellus voi näyttää sisällön muotoiltuna esim. `QTextBrowser.setMarkdown()`-metodilla. Ohjeiden väliset linkit ovat muotoa `loan-device-policy.md`: tiedostonimi ilman `.md`-päätettä on ohjeen tunniste (`guides.slug`). Ohjeet tuodaan tiedostoista `data/guides/*.md`, ks. `docs/deployment.md`.
 
 | Tilakoodi | Milloin |
 |---|---|
