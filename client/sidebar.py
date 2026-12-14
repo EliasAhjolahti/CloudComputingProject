@@ -5,12 +5,11 @@ from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushBu
 
 from style import flame_pixmap, icon
 
-# (key, label, icon name, enabled). Ask comes in a later issue.
+# (key, label, icon name, enabled).
 SECTIONS = [
     ("devices", "Laitteet", "devices", True),
     ("customers", "Asiakkaat", "customers", True),
     ("guides", "Tukiohjeet", "guides", True),
-    ("ask", "Kysy", "ask", False),
 ]
 
 
