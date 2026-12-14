@@ -134,6 +134,21 @@ QHeaderView::section {{
     font-weight: 600;
 }}
 
+/* --- Guides ------------------------------------------------------------ */
+#guideTitle {{ font-size: 18pt; font-weight: 700; }}
+#guideView {{ background: white; border: none; font-size: 11pt; }}
+#guideList {{ background: white; border: none; outline: none; }}
+#guideList::item {{
+    padding: 8px 6px;
+    border-left: 4px solid transparent;
+    color: {TEXT};
+}}
+#guideList::item:hover {{ background: #faf3ee; }}
+#guideList::item:selected {{
+    background: {ORANGE_LIGHT};
+    border-left: 4px solid {ORANGE};
+}}
+
 /* --- Dialogs ----------------------------------------------------------- */
 QDialog {{ background: {PAGE_BG}; }}
 QPlainTextEdit {{
@@ -165,9 +180,6 @@ _SVG = {
     "guides": (
         '<path d="M2 5.5c3-1.2 6.5-1.2 10 1v13c-3.5-2.2-7-2.2-10-1z"/>'
         '<path d="M22 5.5c-3-1.2-6.5-1.2-10 1v13c3.5-2.2 7-2.2 10-1z"/>'
-    ),
-    "ask": (
-        '<path d="M4 12a8 7 0 1 1 3.6 5.9L4 19.5l1.2-3.6A7 7 0 0 1 4 12z"/>'
     ),
 }
 

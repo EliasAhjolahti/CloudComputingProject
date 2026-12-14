@@ -31,11 +31,13 @@ Sovellus hakee käynnistyessä kaikki asiakkaat. Hakukenttä rajaa tuloksia nime
 
 ## Käyttö
 
-- **Sivupalkki:** *Laitteet* (haku laitetunnuksella) ja *Asiakkaat* (haku nimellä tai tunnuksella). *Tukiohjeet* ja *Kysy* tulevat myöhemmin.
+- **Sivupalkki:** *Laitteet* (haku laitetunnuksella), *Asiakkaat* (haku nimellä tai tunnuksella) ja *Tukiohjeet* (haku hakusanalla).
 - **Haku:** asiakkaan nimi tai tunnus (`CUST-002`) listaa asiakkaat. Laitetunnus (`LT-1042`) avaa suoraan kannettavan.
 - **Asiakas:** tuplaklikkaa hakutulosta. Näkymässä perustiedot, tukisopimukset (Voimassa / Päättynyt / Tuleva), rekisteröidyt laitteet linkkeinä ja tiketit.
 - **Kannettava:** klikkaa laitetta asiakkaan näkymässä. Näkymässä tiedot, omistaja (linkki asiakkaaseen) ja tiketit.
 - **Tiketti:** tuplaklikkaa tikettiä. Ikkuna näyttää kuvauksen, tilan ja ratkaisun.
+- **Sopimuksen PDF:** *Avaa PDF* asiakkaan näkymässä hakee PDF:n API:sta ja avaa sen koneen omassa PDF-ohjelmassa. Väliaikainen tiedosto poistetaan, kun sovellus suljetaan.
+- **Tukiohjeet:** hakusana etsii ohjeiden otsikoista ja sisällöstä. Klikkaa tulosta, niin ohje aukeaa muotoiltuna. Linkki toiseen ohjeeseen avaa sen sovelluksessa, verkkolinkki selaimessa.
 - **← Takaisin** palaa edelliseen näkymään.
 
 ## Tiedostot
@@ -49,7 +51,8 @@ Sovellus hakee käynnistyessä kaikki asiakkaat. Hakukenttä rajaa tuloksia nime
 | `style.py` | Värit, tyylitiedosto (QSS) ja ikonit |
 | `search_page.py` | Asiakashaku ja laitehaku |
 | `customer_page.py` | Asiakkaan näkymä |
+| `guides_page.py` | Tukiohjeiden haku ja muotoiltu ohje |
 | `laptop_page.py` | Kannettavan näkymä |
 | `ticket_dialog.py` | Tiketin tiedot |
-| `widgets.py` | Yhteiset osat: kortit, linkit, taulukot, päivämäärät, tilojen suomennokset |
+| `widgets.py` | Yhteiset osat: hakukenttä, kortit, linkit, taulukot, päivämäärät, tilojen suomennokset |
 | `worker.py` | Taustasäie API-kutsuille |

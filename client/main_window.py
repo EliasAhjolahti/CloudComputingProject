@@ -4,7 +4,12 @@ Pages only show data and emit signals ("open this laptop"). All API calls
 and navigation happen here, including a back history.
 """
 
-from PySide6.QtCore import QThreadPool
+import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PySide6.QtCore import QThreadPool, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -16,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from customer_page import CustomerPage
+from guides_page import GuidesPage
 from laptop_page import LaptopPage
 from search_page import CustomerSearchPage, DeviceSearchPage
 from sidebar import Sidebar
@@ -28,6 +34,8 @@ SECTION_OF = {
     "customer": "customers",
     "devices": "devices",
     "laptop": "devices",
+    "guides": "guides",
+    "guide": "guides",
 }
 
 
@@ -40,13 +48,16 @@ class MainWindow(QMainWindow):
         # them (and their signals) before they finish.
         self._workers = set()
         # Pages visited before the current one, as (kind, id) tuples, e.g.
-        # ("customer", "CUST-002"). Search pages are ("customers", None) and
-        # ("devices", None).
+        # ("customer", "CUST-002"). Sidebar sections are ("customers", None),
+        # ("devices", None) and ("guides", None).
         self._history = []
         self._current = ("customers", None)
         # Increased on every request. An answer that arrives after the user
         # has already moved on is ignored (see _request).
         self._request_no = 0
+        # Opened agreement PDFs are saved here. The folder is removed when the
+        # app closes; a PDF still locked by the viewer is left behind.
+        self._pdf_dir = TemporaryDirectory(prefix="company-brain-", ignore_cleanup_errors=True)
 
         self.setWindowTitle("Company Brain")
         self.resize(1150, 780)
@@ -56,11 +67,12 @@ class MainWindow(QMainWindow):
         self.devices_page = DeviceSearchPage()
         self.customer_page = CustomerPage()
         self.laptop_page = LaptopPage()
-        self.search_pages = (self.customers_page, self.devices_page)
+        self.guides_page = GuidesPage()
+        self.search_pages = (self.customers_page, self.devices_page, self.guides_page)
 
         self.stack = QStackedWidget()
         for page in (self.customers_page, self.devices_page,
-                     self.customer_page, self.laptop_page):
+                     self.customer_page, self.laptop_page, self.guides_page):
             self.stack.addWidget(page)
 
         # Connect the pages' signals to navigation.
@@ -70,8 +82,11 @@ class MainWindow(QMainWindow):
         self.devices_page.laptop_requested.connect(self.open_laptop)
         self.customer_page.laptop_requested.connect(self.open_laptop)
         self.customer_page.ticket_requested.connect(self.show_ticket)
+        self.customer_page.pdf_requested.connect(self.open_pdf)
         self.laptop_page.customer_requested.connect(self.open_customer)
         self.laptop_page.ticket_requested.connect(self.show_ticket)
+        self.guides_page.search_requested.connect(self.search_guides)
+        self.guides_page.guide_requested.connect(self.open_guide)
 
         # --- Sidebar -------------------------------------------------------------
         self.sidebar = Sidebar()
@@ -173,14 +188,22 @@ class MainWindow(QMainWindow):
     # --- Navigation ----------------------------------------------------------------
 
     def open_section(self, key, back=False):
-        """Sidebar click: show the customer or device search page. The search
-        pages keep their last results, so no API call is needed."""
+        """Sidebar click: show a section's search page. The pages keep their
+        last results, so only the first visit to the guides calls the API."""
         self._request_no += 1  # ignore any answer still on its way
         self._set_busy(False)
         self.statusBar().clearMessage()
-        page = self.customers_page if key == "customers" else self.devices_page
+        page = {
+            "customers": self.customers_page,
+            "devices": self.devices_page,
+            "guides": self.guides_page,
+        }[key]
+        if key == "guides":
+            page.clear_guide()
         self._show_page((key, None), page, back)
         page.search_input.setFocus()
+        if key == "guides" and not page.loaded:
+            self.search_guides("")  # list all guides
 
     def search(self, query):
         """Customer search. Searches are not added to the history: "back"
@@ -212,6 +235,46 @@ class MainWindow(QMainWindow):
 
         self._request(fetch, show)
 
+    def open_pdf(self, agreement_id):
+        """Fetch an agreement's PDF and open it in the computer's PDF viewer."""
+        def show(content):
+            # The ID becomes a file name, so keep only safe characters.
+            name = re.sub(r"[^A-Za-z0-9_-]", "_", agreement_id)
+            path = Path(self._pdf_dir.name) / f"{name}.pdf"
+            try:
+                path.write_bytes(content)
+            except OSError as e:
+                # Some viewers lock an open file. Then the earlier copy is
+                # still there and can be shown again.
+                if not path.exists():
+                    self.show_error(f"PDF:n tallennus epäonnistui ({e})")
+                    return
+            if QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                self.statusBar().showMessage(f"Avattu sopimus {agreement_id}")
+            else:
+                self.show_error("PDF:n avaaminen epäonnistui: PDF-ohjelmaa ei löydy")
+
+        self._request(lambda: self.api.get_agreement_pdf(agreement_id), show)
+
+    def search_guides(self, query):
+        """Guide search. An open guide stays open next to the new results."""
+        def show(guides):
+            self.guides_page.show_guides(guides)
+            self.statusBar().showMessage(f"Löytyi {len(guides)} ohjetta")
+
+        self._request(lambda: self.api.search_guides(query), show)
+
+    def open_guide(self, guide_ref, back=False):
+        """guide_ref is a guide ID, or a slug when a link was clicked."""
+        def show(guide):
+            self.guides_page.show_guide(guide)
+            # Always store the ID, so the same guide has one history entry
+            # whether it was opened from the list or from a link.
+            self._show_page(("guide", guide["guide_id"]), self.guides_page, back)
+            self.statusBar().showMessage(f"Ohje {guide['title']}")
+
+        self._request(lambda: self.api.get_guide(guide_ref), show)
+
     def show_ticket(self, ticket):
         """Ticket details in a dialog. From a customer page the dialog can
         also open the ticket's laptop."""
@@ -226,6 +289,8 @@ class MainWindow(QMainWindow):
             self.open_customer(item_id, back=True)
         elif kind == "laptop":
             self.open_laptop(item_id, back=True)
+        elif kind == "guide":
+            self.open_guide(item_id, back=True)
         else:
             self.open_section(kind, back=True)
 

@@ -194,16 +194,28 @@ def search_guides():
     return jsonify(guides)
 
 
+def get_guide_or_404(column, value):
+    # column is one of our own two names below, never user input.
+    guide = query_one(
+        f"SELECT {GUIDE_SUMMARY_COLUMNS}, content_md FROM guides WHERE {column} = %s",
+        (value,),
+    )
+    if guide is None:
+        abort(404, description=f"Ohjetta {value} ei löydy")
+    return guide
+
+
 @app.get("/api/guides/<int:guide_id>")
 def get_guide(guide_id):
     """One guide with its current Markdown content."""
-    guide = query_one(
-        f"SELECT {GUIDE_SUMMARY_COLUMNS}, content_md FROM guides WHERE guide_id = %s",
-        (guide_id,),
-    )
-    if guide is None:
-        abort(404, description=f"Ohjetta {guide_id} ei löydy")
-    return jsonify(guide)
+    return jsonify(get_guide_or_404("guide_id", guide_id))
+
+
+@app.get("/api/guides/<slug>")
+def get_guide_by_slug(slug):
+    """Same as above by slug, e.g. loan-device-policy. Guides link to each
+    other with it: [Loan device policy](loan-device-policy.md)."""
+    return jsonify(get_guide_or_404("slug", slug))
 
 
 if __name__ == "__main__":

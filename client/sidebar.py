@@ -5,17 +5,16 @@ from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushBu
 
 from style import flame_pixmap, icon
 
-# (key, label, icon name, enabled). Guides and Ask come in later issues.
+# (key, label, icon name, enabled).
 SECTIONS = [
     ("devices", "Laitteet", "devices", True),
     ("customers", "Asiakkaat", "customers", True),
-    ("guides", "Tukiohjeet", "guides", False),
-    ("ask", "Kysy", "ask", False),
+    ("guides", "Tukiohjeet", "guides", True),
 ]
 
 
 class Sidebar(QFrame):
-    # Emitted with a section key ("devices", "customers") when clicked.
+    # Emitted with a section key ("devices", "customers", "guides") when clicked.
     section_selected = Signal(str)
 
     def __init__(self):

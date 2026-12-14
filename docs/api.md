@@ -19,7 +19,7 @@ Flask-API api-kontissa. Asiakassovellus käyttää sitä Nginxin kautta: `http:/
 | GET | `/api/laptops/{deviceId}/tickets` | Kannettavan tiketit |
 | GET | `/api/agreements/{agreementId}/pdf` | Sopimuksen PDF-tiedosto |
 | GET | `/api/guides?q=` | Ohjeiden haku |
-| GET | `/api/guides/{guideId}` | Yksi ohje Markdownina |
+| GET | `/api/guides/{guideId}` | Yksi ohje Markdownina (numero tai tunniste) |
 
 Polkuparametrit:
 
@@ -257,7 +257,7 @@ Ei osumia: `[]` (tilakoodi `200`).
 
 ## GET /api/guides/{guideId}
 
-Yksi ohje ja sen nykyinen sisältö Markdownina (`content_md`). `guideId` on kokonaisluku.
+Yksi ohje ja sen nykyinen sisältö Markdownina (`content_md`). `guideId` on ohjeen numero (`5`) tai tunniste (`loan-device-policy`).
 
 Esimerkki: `GET /api/guides/5` (sisältö lyhennetty)
 
@@ -270,7 +270,7 @@ Esimerkki: `GET /api/guides/5` (sisältö lyhennetty)
 }
 ```
 
-Desktop-sovellus voi näyttää sisällön muotoiltuna esim. `QTextBrowser.setMarkdown()`-metodilla. Ohjeiden väliset linkit ovat muotoa `loan-device-policy.md`: tiedostonimi ilman `.md`-päätettä on ohjeen tunniste (`guides.slug`). Ohjeet tuodaan tiedostoista `data/guides/*.md`, ks. `docs/deployment.md`.
+Desktop-sovellus näyttää sisällön muotoiltuna (`client/guides_page.py`). Ohjeiden väliset linkit ovat muotoa `loan-device-policy.md`: tiedostonimi ilman `.md`-päätettä on ohjeen tunniste (`guides.slug`), jolla linkin ohjeen voi hakea: `GET /api/guides/loan-device-policy`. Ohjeet tuodaan tiedostoista `data/guides/*.md`, ks. `docs/deployment.md`.
 
 | Tilakoodi | Milloin |
 |---|---|
