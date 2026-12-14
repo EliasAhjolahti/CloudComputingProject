@@ -134,6 +134,21 @@ QHeaderView::section {{
     font-weight: 600;
 }}
 
+/* --- Guides ------------------------------------------------------------ */
+#guideTitle {{ font-size: 18pt; font-weight: 700; }}
+#guideView {{ background: white; border: none; font-size: 11pt; }}
+#guideList {{ background: white; border: none; outline: none; }}
+#guideList::item {{
+    padding: 8px 6px;
+    border-left: 4px solid transparent;
+    color: {TEXT};
+}}
+#guideList::item:hover {{ background: #faf3ee; }}
+#guideList::item:selected {{
+    background: {ORANGE_LIGHT};
+    border-left: 4px solid {ORANGE};
+}}
+
 /* --- Dialogs ----------------------------------------------------------- */
 QDialog {{ background: {PAGE_BG}; }}
 QPlainTextEdit {{
