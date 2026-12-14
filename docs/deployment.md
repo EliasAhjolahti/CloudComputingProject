@@ -1,6 +1,8 @@
 # Käyttöönotto
 
-Järjestelmä toimii kolmessa kontissa. Kaikissa on valmiiksi asennettuna LAMP-pino (Debian, Apache, MariaDB, PHP 8.4).
+Järjestelmä toimii kolmessa kontissa. Kaikissa on valmiiksi asennettuna LAMP-pino (Debian, Apache, MariaDB, PHP 8.4). Asiakassovellus ajetaan tukihenkilön omalla koneella. Järjestelmän rakenne: [architecture.md](architecture.md).
+
+Uusi asennus tehdään osioiden järjestyksessä: db → api → sopimukset ja ohjeet (tuonti) → proxy → asiakassovellus.
 
 > Tähän julkiseen repoon ei kirjoiteta salasanoja eikä julkisia osoitteita. SSH-osoitteet, julkiset web-osoitteet, portit ja kontin root-salasana ovat kurssin ohjeissa, ja `company_api`-tietokantakäyttäjän salasana jaetaan tiimin kesken erikseen.
 
@@ -55,41 +57,41 @@ Host db
 
 Tämän jälkeen yhteys avautuu komennoilla `ssh proxy`, `ssh api` ja `ssh db`.
 
-## proxy (10.0.3.116)
+## db (10.0.3.118)
 
-Apache pysäytettiin, jotta Nginx saa portin 80:
+- MariaDB 11.8.9.
+- Tietokanta `company_brain` on luotu phpMyAdminissa tiedostosta `db/schema.sql`. Siinä on taulut `agreements`, `customers`, `guides`, `laptops` ja `tickets` sekä esimerkkidata.
+- Root kirjautuu vain kontin sisältä: `mysql -p`.
 
-```bash
-systemctl stop apache2
-systemctl disable apache2
-apt update
-apt install -y nginx
+> `db/schema.sql` alkaa rivillä `DROP DATABASE IF EXISTS company_brain`. Sen uudelleenajo poistaa kaiken tietokannassa olevan datan.
+
+### API:n tietokantakäyttäjä
+
+API käyttää omaa käyttäjää, joka saa yhdistää vain api-kontista ja vain `company_brain`-tietokantaan:
+
+```sql
+CREATE USER 'company_api'@'10.0.3.117' IDENTIFIED BY '<salasana>';
+GRANT SELECT, INSERT, UPDATE, DELETE ON company_brain.* TO 'company_api'@'10.0.3.117';
+FLUSH PRIVILEGES;
 ```
 
-### Reverse proxy
+### Verkkoyhteydet
 
-Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
+MariaDB kuunteli oletuksena vain osoitetta 127.0.0.1. Asetus muutettiin tiedostoon `/etc/mysql/mariadb.conf.d/50-server.cnf`:
 
-| Polku | Toiminta |
+```bash
+sed -i 's/^bind-address.*/bind-address = 0.0.0.0/' /etc/mysql/mariadb.conf.d/50-server.cnf
+systemctl restart mariadb
+```
+
+Arvo `0.0.0.0` pitää myös paikalliset yhteydet (phpMyAdmin) toiminnassa. Pääsy on rajattu käyttäjätasolla: `company_api` vain osoitteesta 10.0.3.117 ja root vain paikallisesti.
+
+Testattu:
+
+| Mistä | Tulos |
 |---|---|
-| `/api/` | Välitetään sellaisenaan Flask-API:lle osoitteeseen `10.0.3.117:5000` |
-| muut | `404` |
-
-Asennus (asetustiedosto kopioidaan omalta koneelta repon juuresta):
-
-```powershell
-scp deploy\proxy\company-brain.conf proxy:/etc/nginx/sites-available/
-```
-
-Proxy-kontissa:
-
-```bash
-ln -s /etc/nginx/sites-available/company-brain.conf /etc/nginx/sites-enabled/
-rm /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
-```
-
-`nginx -t` tarkistaa asetukset ennen käyttöönottoa. `reload` lukee ne uudelleen katkaisematta käynnissä olevia yhteyksiä.
+| api (10.0.3.117) | Yhteys toimii |
+| proxy (10.0.3.116) | `ERROR 1130: Host '10.0.3.116' is not allowed to connect` |
 
 ## api (10.0.3.117)
 
@@ -147,42 +149,6 @@ Sopimusten PDF:t (`data/agreements/`) tulevat samalla `git pull`:lla.
 
 **Haaran testaaminen ennen mergeä:** `git fetch`, `git switch <haara>` ja `systemctl restart company-brain-api`. Palauta kontti testin jälkeen `main`-haaraan samoilla komennoilla.
 
-## db (10.0.3.118)
-
-- MariaDB 11.8.9.
-- Tietokanta `company_brain` on luotu phpMyAdminissa tiedostosta `db/schema.sql`. Siinä on taulut `agreements`, `customers`, `guides`, `laptops` ja `tickets` sekä esimerkkidata.
-- Root kirjautuu vain kontin sisältä: `mysql -p`.
-
-> `db/schema.sql` alkaa rivillä `DROP DATABASE IF EXISTS company_brain`. Sen uudelleenajo poistaa kaiken tietokannassa olevan datan.
-
-### API:n tietokantakäyttäjä
-
-API käyttää omaa käyttäjää, joka saa yhdistää vain api-kontista ja vain `company_brain`-tietokantaan:
-
-```sql
-CREATE USER 'company_api'@'10.0.3.117' IDENTIFIED BY '<salasana>';
-GRANT SELECT, INSERT, UPDATE, DELETE ON company_brain.* TO 'company_api'@'10.0.3.117';
-FLUSH PRIVILEGES;
-```
-
-### Verkkoyhteydet
-
-MariaDB kuunteli oletuksena vain osoitetta 127.0.0.1. Asetus muutettiin tiedostoon `/etc/mysql/mariadb.conf.d/50-server.cnf`:
-
-```bash
-sed -i 's/^bind-address.*/bind-address = 0.0.0.0/' /etc/mysql/mariadb.conf.d/50-server.cnf
-systemctl restart mariadb
-```
-
-Arvo `0.0.0.0` pitää myös paikalliset yhteydet (phpMyAdmin) toiminnassa. Pääsy on rajattu käyttäjätasolla: `company_api` vain osoitteesta 10.0.3.117 ja root vain paikallisesti.
-
-Testattu:
-
-| Mistä | Tulos |
-|---|---|
-| api (10.0.3.117) | Yhteys toimii |
-| proxy (10.0.3.116) | `ERROR 1130: Host '10.0.3.116' is not allowed to connect` |
-
 ## Sopimukset ja ohjeet (#10)
 
 - Sopimus-PDF:t: `data/agreements/*.pdf`. Tiedot (asiakas, nimi, voimassaolo, lainakone kyllä/ei, PDF-polku): `data/agreements/agreements.csv`.
@@ -191,15 +157,78 @@ Testattu:
 
 Tuonti tietokantaan:
 
-1. **Kerran:** aja `db/migrations/001_loan_laptop_and_guide_slug.sql` phpMyAdminissa (SQL-välilehti). Se lisää sarakkeet `agreements.loan_laptop` ja `guides.slug`. `company_api`-käyttäjällä ei ole ALTER-oikeutta.
-2. **Aina kun sopimuksia tai ohjeita muutetaan:** aja api-kontissa (tai omalla koneella SSH-tunnelin kautta)
+1. **Vain jos tietokanta on luotu `schema.sql`:n vanhalla versiolla:** aja `db/migrations/001_loan_laptop_and_guide_slug.sql` phpMyAdminissa (SQL-välilehti). Se lisää sarakkeet `agreements.loan_laptop` ja `guides.slug`. Uusi `schema.sql` sisältää ne jo. `company_api`-käyttäjällä ei ole ALTER-oikeutta.
+2. **Ensimmäisellä kerralla ja aina kun sopimuksia tai ohjeita muutetaan:** aja api-kontissa (tai omalla koneella SSH-tunnelin kautta) api:n virtuaaliympäristön Pythonilla, koska `PyMySQL` ja `python-dotenv` ovat siinä:
 
 ```bash
 cd /opt/company-brain
-python3 scripts/import_content.py
+api/.venv/bin/python scripts/import_content.py
 ```
 
-Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päivittää olemassa olevat rivit eikä luo kaksoiskappaleita. `--dry-run` tarkistaa tiedostot kirjoittamatta tietokantaan.
+Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päivittää olemassa olevat rivit eikä luo kaksoiskappaleita. `--dry-run` tarkistaa tiedostot kirjoittamatta tietokantaan. Vain ohjeet, joiden front matterissa on `status: published`, tuodaan.
+
+## proxy (10.0.3.116)
+
+Apache pysäytettiin, jotta Nginx saa portin 80:
+
+```bash
+systemctl stop apache2
+systemctl disable apache2
+apt update
+apt install -y nginx
+```
+
+### Reverse proxy
+
+Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
+
+| Polku | Toiminta |
+|---|---|
+| `/api/` | Välitetään sellaisenaan Flask-API:lle osoitteeseen `10.0.3.117:5000` |
+| muut | `404` |
+
+Asennus (asetustiedosto kopioidaan omalta koneelta repon juuresta):
+
+```powershell
+scp deploy\proxy\company-brain.conf proxy:/etc/nginx/sites-available/
+```
+
+Proxy-kontissa:
+
+```bash
+ln -s /etc/nginx/sites-available/company-brain.conf /etc/nginx/sites-enabled/
+rm /etc/nginx/sites-enabled/default
+nginx -t && systemctl reload nginx
+```
+
+`nginx -t` tarkistaa asetukset ennen käyttöönottoa. `reload` lukee ne uudelleen katkaisematta käynnissä olevia yhteyksiä.
+
+## Asiakassovellus
+
+Asiakassovellus ajetaan omalla koneella (Python tarvitaan), ei konteissa. Ohjeet ovat myös tiedostossa [`client/README.md`](../client/README.md).
+
+```powershell
+cd client
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+Kirjoita `client/.env`-tiedostoon proxy-kontin osoite (kurssin ohjeissa):
+
+```
+API_BASE_URL=http://<proxy-osoite>
+```
+
+Käynnistä sovellus:
+
+```powershell
+python main.py
+```
+
+Ilman `.env`-tiedostoa sovellus käyttää osoitetta `http://localhost:5000` (paikallinen Flask). Jos `client/requirements.txt` muuttuu, aja `pip install -r requirements.txt` uudelleen.
+
 ## Tarkistus
 
 | Mitä | Missä | Komento | Odotettu tulos |
@@ -208,7 +237,9 @@ Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päiv
 | API vastaa suoraan | api | `curl http://10.0.3.117:5000/api/health` | `{"status":"ok"}` |
 | API vastaa Nginxin kautta | selain | `http://<proxy-osoite>/api/health` | `{"status":"ok"}` |
 | API saa dataa kannasta | selain | `http://<proxy-osoite>/api/customers` | 3 asiakasta JSONina |
+| Ohjeet tuotu | selain | `http://<proxy-osoite>/api/guides` | lista ohjeista |
 | Nginxin asetukset | proxy | `nginx -t` | `syntax is ok`, `test is successful` |
+| Asiakassovellus | oma kone | `python main.py` | asiakaslista latautuu |
 | Kanta rajattu | proxy | `mysql -h 10.0.3.118 -u company_api -p company_brain` | `ERROR 1130 ... not allowed` |
 
 ## Vianetsintä
@@ -219,3 +250,5 @@ Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päiv
 | API ei käynnisty | Lokit: `journalctl -u company-brain-api -n 50 --no-pager` |
 | API palauttaa virheen 500 | Tietokantayhteys: tarkista `.env` ja testaa `mysql`-komennolla api-kontista (ks. yllä) |
 | Uusi endpoint palauttaa 404 | Kontti on väärässä haarassa tai ei päivitetty: `git -C /opt/company-brain status` |
+| `/api/guides` palauttaa `[]` | Ohjeita ei ole tuotu: aja tuontiskripti (ks. Sopimukset ja ohjeet) |
+| Sovellus: `API-yhteys epäonnistui` | Tarkista `API_BASE_URL` tiedostossa `client/.env` ja että proxy vastaa selaimessa |
