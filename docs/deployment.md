@@ -4,6 +4,8 @@ Järjestelmä toimii kolmessa kontissa. Kaikissa on valmiiksi asennettuna LAMP-p
 
 Uusi asennus tehdään osioiden järjestyksessä: db → api → sopimukset ja ohjeet (tuonti) → proxy → asiakassovellus.
 
+> **Pika-asennus:** jokaiselle kontille on asennusskripti, ks. [`deploy/README.md`](../deploy/README.md). Tämä dokumentti selittää, mitä skriptit tekevät ja miten samat vaiheet tehdään käsin.
+
 > Tähän julkiseen repoon ei kirjoiteta salasanoja eikä julkisia osoitteita. SSH-osoitteet, julkiset web-osoitteet, portit ja kontin root-salasana ovat kurssin ohjeissa, ja `company_api`-tietokantakäyttäjän salasana jaetaan tiimin kesken erikseen.
 
 ## Kontit
