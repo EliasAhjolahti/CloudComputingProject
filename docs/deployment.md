@@ -2,6 +2,8 @@
 
 Järjestelmä toimii kolmessa kontissa. Kaikissa on valmiiksi asennettuna LAMP-pino (Debian, Apache, MariaDB, PHP 8.4).
 
+> **Pika-asennus:** jokaiselle kontille on asennusskripti, ks. [`deploy/README.md`](../deploy/README.md). Tämä dokumentti selittää, mitä skriptit tekevät ja miten samat vaiheet tehdään käsin.
+
 > Tähän julkiseen repoon ei kirjoiteta salasanoja eikä julkisia osoitteita. SSH-osoitteet, julkiset web-osoitteet, portit ja kontin root-salasana ovat kurssin ohjeissa, ja `company_api`-tietokantakäyttäjän salasana jaetaan tiimin kesken erikseen.
 
 ## Kontit
@@ -201,10 +203,11 @@ Tuonti tietokantaan:
 
 ```bash
 cd /opt/company-brain
-python3 scripts/import_content.py
+api/.venv/bin/python scripts/import_content.py
 ```
 
-Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päivittää olemassa olevat rivit eikä luo kaksoiskappaleita. `--dry-run` tarkistaa tiedostot kirjoittamatta tietokantaan.
+Skripti ajetaan API:n Python-ympäristöllä (`api/.venv`), koska vain siihen on asennettu `pymysql` ja `python-dotenv`. Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päivittää olemassa olevat rivit eikä luo kaksoiskappaleita. `--dry-run` tarkistaa tiedostot kirjoittamatta tietokantaan.
+
 ## Tarkistus
 
 | Mitä | Missä | Komento | Odotettu tulos |
