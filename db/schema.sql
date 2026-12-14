@@ -32,6 +32,7 @@ CREATE TABLE agreements (
     support_plan VARCHAR(50) NOT NULL,
     valid_from DATE NOT NULL,
     valid_until DATE NOT NULL,
+    loan_laptop BOOLEAN NOT NULL DEFAULT FALSE,
     pdf_path VARCHAR(255) NOT NULL,
     FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -51,6 +52,7 @@ CREATE TABLE tickets (
 
 CREATE TABLE guides (
     guide_id INT AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(100) NULL UNIQUE,
     title VARCHAR(200) NOT NULL,
     content_md MEDIUMTEXT NOT NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -78,11 +80,11 @@ INSERT INTO laptops (device_id, customer_id, manufacturer, model, serial_number,
 ('LT-1054', 'CUST-003', 'Lenovo', 'ThinkPad L14', 'EI-SAMPLE-1054', 'Ubuntu 24.04 LTS', 'Event Office', 'active');
 
 -- Tukisopimukset
-INSERT INTO agreements (agreement_id, customer_id, title, support_plan, valid_from, valid_until, pdf_path) VALUES
-('AGR-001-2026', 'CUST-001', 'Standard IT support', 'Standard', '2026-01-01', '2026-12-31', 'agreements/agr-001-2026.pdf'),
-('AGR-002-2026A', 'CUST-002', 'Business IT support', 'Business', '2026-01-01', '2026-09-30', 'agreements/agr-002-2026a.pdf'),
-('AGR-002-2026B', 'CUST-002', 'Premium IT support', 'Premium', '2026-10-01', '2027-09-30', 'agreements/agr-002-2026b.pdf'),
-('AGR-003-2026', 'CUST-003', 'Business IT support', 'Business', '2026-03-01', '2027-02-28', 'agreements/agr-003-2026.pdf');
+INSERT INTO agreements (agreement_id, customer_id, title, support_plan, valid_from, valid_until, loan_laptop, pdf_path) VALUES
+('AGR-001-2026', 'CUST-001', 'Standard IT support', 'Standard', '2026-01-01', '2026-12-31', FALSE, 'agreements/agr-001-2026.pdf'),
+('AGR-002-2026A', 'CUST-002', 'Business IT support', 'Business', '2026-01-01', '2026-09-30', TRUE, 'agreements/agr-002-2026a.pdf'),
+('AGR-002-2026B', 'CUST-002', 'Premium IT support', 'Premium', '2026-10-01', '2027-09-30', TRUE, 'agreements/agr-002-2026b.pdf'),
+('AGR-003-2026', 'CUST-003', 'Business IT support', 'Business', '2026-03-01', '2027-02-28', TRUE, 'agreements/agr-003-2026.pdf');
 
 -- Tukitiketit
 INSERT INTO tickets (ticket_id, customer_id, device_id, opened_at, title, description, status, resolution) VALUES
@@ -96,6 +98,5 @@ INSERT INTO tickets (ticket_id, customer_id, device_id, opened_at, title, descri
 ('HD-226', 'CUST-001', 'LT-1031', '2026-11-19 10:40:00', 'Laptop charging is intermittent', 'Charger connects intermittently at the laptop port.', 'resolved', 'Confirmed the fault with a second compatible charger and scheduled a hardware inspection.'),
 ('HD-230', 'CUST-002', 'LT-1042', '2026-11-20 17:30:00', 'Laptop fails on Friday evening', 'Laptop stays off with an approved charger connected directly. Customer needs a loan laptop for Monday morning. No loan unit has been allocated.', 'open', NULL);
 
--- Tukiohjeet
-INSERT INTO guides (title, content_md) VALUES
-('After-hours hardware failure and loan laptops', '# After-Hours Hardware Failure & Loan Laptops\n\nStaffed Service Desk hours are **Monday to Friday, 08:00–16:00 (Europe/Helsinki)**.\n\n## Steps for Duty Technician\n1. Look up the device ID and check the customer''s **active support agreement**.\n2. Verify after-hours coverage:\n   - **Premium plan:** Duty technician handles urgent laptop failures outside staffed hours and allocates 1 loan laptop if the user has no usable work device.\n   - **Standard / Business plans:** Requests outside staffed hours are queued for the next business day.\n3. Confirm loan laptop inventory and arrange pickup before confirming a pickup time with the customer.\n\nFor internal escalation contacts, see the [Service Desk Directory](https://emberisland.example/directory).');
+-- Tukiohjeet tuodaan Markdown-tiedostoista (data/guides/*.md) skriptillä
+-- scripts/import_content.py, joka tuo myös sopimusten tiedot (data/agreements/agreements.csv).
