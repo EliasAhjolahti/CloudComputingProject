@@ -1,9 +1,16 @@
+import os
 from datetime import date, datetime
+from pathlib import Path
 
-from flask import Flask, abort, jsonify, request
+from flask import Flask, abort, jsonify, request, send_from_directory
 from flask.json.provider import DefaultJSONProvider
+from werkzeug.security import safe_join
 
 from db import get_connection
+
+# Agreement PDFs live in the repo's data/ folder. agreements.pdf_path is
+# relative to it, e.g. "agreements/agr-001-2026.pdf".
+DATA_DIR = Path(os.environ.get("DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
 
 
 class JSONProvider(DefaultJSONProvider):
@@ -36,6 +43,7 @@ TICKET_COLUMNS = (
     "ticket_id, customer_id, device_id, opened_at, title, description, "
     "status, resolution"
 )
+GUIDE_SUMMARY_COLUMNS = "guide_id, title, updated_at"
 
 
 def query_all(sql, params=()):
@@ -143,6 +151,59 @@ def get_laptop_tickets(device_id):
         (device_id,),
     )
     return jsonify(tickets)
+
+
+@app.get("/api/agreements/<agreement_id>/pdf")
+def get_agreement_pdf(agreement_id):
+    """The agreement's PDF file, shown inline in the browser or app."""
+    agreement = query_one(
+        "SELECT pdf_path FROM agreements WHERE agreement_id = %s", (agreement_id,)
+    )
+    if agreement is None:
+        abort(404, description=f"Sopimusta {agreement_id} ei löydy")
+
+    # safe_join returns None if pdf_path tries to escape DATA_DIR (e.g. "../").
+    path = safe_join(str(DATA_DIR), agreement["pdf_path"])
+    if path is None or not os.path.isfile(path):
+        abort(404, description=f"Sopimuksen {agreement_id} PDF-tiedostoa ei löydy")
+
+    return send_from_directory(
+        DATA_DIR,
+        agreement["pdf_path"],
+        mimetype="application/pdf",
+        download_name=f"{agreement_id}.pdf",
+    )
+
+
+@app.get("/api/guides")
+def search_guides():
+    """Search guides by title or content. Without q, returns all guides.
+    The list has no content; fetch one guide for its Markdown."""
+    q = request.args.get("q", "").strip()
+    pattern = f"%{q}%"
+    guides = query_all(
+        f"""
+        SELECT {GUIDE_SUMMARY_COLUMNS}
+        FROM guides
+        WHERE title LIKE %s OR content_md LIKE %s
+        ORDER BY title
+        LIMIT 50
+        """,
+        (pattern, pattern),
+    )
+    return jsonify(guides)
+
+
+@app.get("/api/guides/<int:guide_id>")
+def get_guide(guide_id):
+    """One guide with its current Markdown content."""
+    guide = query_one(
+        f"SELECT {GUIDE_SUMMARY_COLUMNS}, content_md FROM guides WHERE guide_id = %s",
+        (guide_id,),
+    )
+    if guide is None:
+        abort(404, description=f"Ohjetta {guide_id} ei löydy")
+    return jsonify(guide)
 
 
 if __name__ == "__main__":

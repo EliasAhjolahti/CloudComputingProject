@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#17263d">
+    <title>Company Brain | Ember Island IT Services</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Company Brain home">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span>
+          <strong>Company Brain</strong>
+          <small>EMBER ISLAND IT SERVICES</small>
+        </span>
+      </a>
+      <div class="topbar-status">
+        <span class="status-dot" id="api-dot"></span>
+        <span id="api-status" role="status">Connecting to support system…</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="search-panel" aria-label="Customer and device lookup">
+        <div class="panel-heading">
+          <p class="eyebrow">SUPPORT DESK</p>
+          <h1>Quick lookup</h1>
+          <p>Find a customer or open a laptop record.</p>
+        </div>
+        <form id="search-form" role="search">
+          <label for="search-input">Customer name, customer ID, or laptop ID</label>
+          <div class="search-control">
+            <input id="search-input" type="search" placeholder="e.g. West Quay or LT-1042" autocomplete="off">
+            <button type="submit" aria-label="Search">Search</button>
+          </div>
+        </form>
+        <div class="result-heading">
+          <h2 id="results-title">Customers</h2>
+          <span class="result-count" id="result-count"></span>
+        </div>
+        <div id="search-message" class="search-message" role="status" aria-live="polite"></div>
+        <ul id="customer-results" class="customer-results"></ul>
+        <p class="panel-footnote">Search by organisation name or ID. Laptop IDs open a device record directly.</p>
+      </aside>
+
+      <section id="main-view" class="main-view" aria-label="Support record" aria-live="polite">
+        <div class="welcome-card">
+          <span class="welcome-icon" aria-hidden="true">✦</span>
+          <p class="eyebrow">YOUR SUPPORT DESK</p>
+          <h2>Every detail, in one place.</h2>
+          <p>Choose a customer from the list or search for a laptop to see its owner, support agreement, and ticket history.</p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
