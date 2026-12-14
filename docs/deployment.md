@@ -62,10 +62,10 @@ Tämän jälkeen yhteys avautuu komennoilla `ssh proxy`, `ssh api` ja `ssh db`.
 ## db (10.0.3.118)
 
 - MariaDB 11.8.9.
-- Tietokanta `company_brain` on luotu phpMyAdminissa tiedostosta `db/schema.sql`. Siinä on taulut `agreements`, `customers`, `guides`, `laptops` ja `tickets` sekä esimerkkidata.
+- Tietokanta `company_brain` luotiin alun perin phpMyAdminissa tiedostosta `db/schema.sql`. Siinä on taulut `agreements`, `customers`, `guides`, `laptops` ja `tickets` sekä esimerkkidata.
 - Root kirjautuu vain kontin sisältä: `mysql -p`.
 
-> `db/schema.sql` alkaa rivillä `DROP DATABASE IF EXISTS company_brain`. Sen uudelleenajo poistaa kaiken tietokannassa olevan datan.
+> `db/schema.sql` ei luo eikä poista tietokantaa. Se luo vain puuttuvat taulut ja lisää puuttuvat esimerkkirivit, joten sen uudelleenajo on turvallista. Uudessa asennuksessa [`deploy/db/setup.sh`](../deploy/db/setup.sh) luo tietokannan ja ajaa `schema.sql`:n siihen.
 
 ### API:n tietokantakäyttäjä
 
@@ -169,27 +169,9 @@ api/.venv/bin/python scripts/import_content.py
 
 Skripti käyttää `api/.env`-tiedoston tietokanta-asetuksia. Uudelleenajo päivittää olemassa olevat rivit eikä luo kaksoiskappaleita. `--dry-run` tarkistaa tiedostot kirjoittamatta tietokantaan. Vain ohjeet, joiden front matterissa on `status: published`, tuodaan.
 
-## proxy (10.0.3.116)
+## Koko datan lataus (load_data.py)
 
-Apache pysäytettiin, jotta Nginx saa portin 80:
-
-```bash
-systemctl stop apache2
-systemctl disable apache2
-apt update
-apt install -y nginx
-```
-
-### Reverse proxy
-
-Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
-
-| Polku | Toiminta |
-|---|---|
-| api (10.0.3.117) | Yhteys toimii |
-| proxy (10.0.3.116) | `ERROR 1130: Host '10.0.3.116' is not allowed to connect` |
-
-## Tietokannan alustus ja datan lataus
+`scripts/load_data.py` lataa kaikki taulut `data/`-kansion tiedostoista. Se on vaihtoehto `schema.sql`:n esimerkkidatalle. Sopimusten lainakonetieto ja ohjeiden tunnisteet (`slug`) tuodaan silti `import_content.py`:llä (ks. yllä), koska `data/agreements.csv`:ssä ei ole `loan_laptop`-saraketta.
 
 ### Vaatimukset
 
@@ -199,22 +181,27 @@ Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
 
 ### 1. Tietokannan luonti (kerran, admin-tunnuksilla)
 
-Latausskripti ei luo eikä poista tietokantaa, joten `company_api`-käyttäjälle ei tarvita `CREATE DATABASE`- tai `DROP`-oikeuksia. Aja kerran esimerkiksi rootilla:
+Latausskripti ei luo eikä poista tietokantaa. Uudessa asennuksessa `deploy/db/setup.sh` luo sen. Käsin sama tehdään rootilla db-kontissa:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS company_brain
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
+```
 
-GRANT SELECT, INSERT, UPDATE, CREATE ON company_brain.* TO 'company_api'@'%';
+Skripti ajaa `schema.sql`:n `CREATE TABLE IF NOT EXISTS` -lauseet, joten `company_api` tarvitsee lisäksi CREATE-oikeuden. Käyttäjä on rajattu api-konttiin samoin kuin yllä, ei `'%'`, joka sallisi yhteyden mistä tahansa:
+
+```sql
+GRANT CREATE ON company_brain.* TO 'company_api'@'10.0.3.117';
 ```
 
 ### 2. Taulujen luonti ja datan lataus
 
-Projektin juuresta:
+Api-kontissa:
 
 ```bash
-python scripts/load_data.py
+cd /opt/company-brain
+api/.venv/bin/python scripts/load_data.py
 ```
 
 Skripti luo puuttuvat taulut (`db/schema.sql`), lukee datan `data/`-kansiosta ja lisää uudet rivit tai päivittää olemassa olevat (`INSERT ... ON DUPLICATE KEY UPDATE`). Sen voi ajaa monta kertaa: tuplariveja ei synny, eikä mitään poisteta. Data-tiedostoista poistetut rivit eivät kuitenkaan poistu kannasta.
@@ -240,7 +227,24 @@ Aiempi `schema.sql` loi `guides`-taululle ei uniikkia avainta. Lisää se kerran
 ```sql
 ALTER TABLE guides ADD UNIQUE KEY uq_guides_title (title);
 ```
-## Sopimukset ja ohjeet (#10)
+
+## proxy (10.0.3.116)
+
+Apache pysäytettiin, jotta Nginx saa portin 80:
+
+```bash
+systemctl stop apache2
+systemctl disable apache2
+apt update
+apt install -y nginx
+```
+
+### Reverse proxy
+
+Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
+
+| Polku | Toiminta |
+|---|---|
 | `/api/` | Välitetään sellaisenaan Flask-API:lle osoitteeseen `10.0.3.117:5000` |
 | muut | Web frontendin tiedostot hakemistosta `/var/www/company-brain`, muuten `404` |
 
