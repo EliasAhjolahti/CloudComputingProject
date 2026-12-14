@@ -1,6 +1,7 @@
 -- Tietokannan rakenne. Tämä tiedosto voidaan ajaa monta kertaa turvallisesti:
--- taulut luodaan vain, jos niitä ei vielä ole, eikä mitään poisteta.
--- Itse tietokantaa (company_brain) ei luoda täällä, ks. docs/deployment.md.
+-- taulut luodaan vain, jos niitä ei vielä ole, esimerkkidatan rivit lisätään
+-- vain, jos niitä ei vielä ole (INSERT IGNORE), eikä mitään poisteta.
+-- Itse tietokantaa (company_brain) ei luoda täällä: deploy/db/setup.sh luo sen.
 -- Data ladataan data/-kansiosta skriptillä scripts/load_data.py.
 
 CREATE TABLE IF NOT EXISTS customers (
@@ -58,13 +59,13 @@ CREATE TABLE IF NOT EXISTS guides (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Asiakkaat
-INSERT INTO customers (customer_id, organisation_name, support_email, site) VALUES
+INSERT IGNORE INTO customers (customer_id, organisation_name, support_email, site) VALUES
 ('CUST-001', 'Birchline Design Studio', 'it@birchline.example', 'Studio Office'),
 ('CUST-002', 'West Quay Accounting', 'it@westquay.example', 'Central Office'),
 ('CUST-003', 'Harbour Room Events', 'it@harbourroom.example', 'Event Office');
 
 -- Kannettavat
-INSERT INTO laptops (device_id, customer_id, manufacturer, model, serial_number, operating_system, site, status) VALUES
+INSERT IGNORE INTO laptops (device_id, customer_id, manufacturer, model, serial_number, operating_system, site, status) VALUES
 ('LT-1031', 'CUST-001', 'Dell', 'Latitude 5450', 'EI-SAMPLE-1031', 'Windows 11 Pro', 'Studio Office', 'active'),
 ('LT-1032', 'CUST-001', 'Lenovo', 'ThinkPad T14', 'EI-SAMPLE-1032', 'Windows 11 Pro', 'Studio Office', 'active'),
 ('LT-1033', 'CUST-001', 'HP', 'EliteBook 840', 'EI-SAMPLE-1033', 'Windows 11 Pro', 'Studio Office', 'retired'),
@@ -79,14 +80,14 @@ INSERT INTO laptops (device_id, customer_id, manufacturer, model, serial_number,
 ('LT-1054', 'CUST-003', 'Lenovo', 'ThinkPad L14', 'EI-SAMPLE-1054', 'Ubuntu 24.04 LTS', 'Event Office', 'active');
 
 -- Tukisopimukset
-INSERT INTO agreements (agreement_id, customer_id, title, support_plan, valid_from, valid_until, loan_laptop, pdf_path) VALUES
+INSERT IGNORE INTO agreements (agreement_id, customer_id, title, support_plan, valid_from, valid_until, loan_laptop, pdf_path) VALUES
 ('AGR-001-2026', 'CUST-001', 'Standard IT support', 'Standard', '2026-01-01', '2026-12-31', FALSE, 'agreements/agr-001-2026.pdf'),
 ('AGR-002-2026A', 'CUST-002', 'Business IT support', 'Business', '2026-01-01', '2026-09-30', TRUE, 'agreements/agr-002-2026a.pdf'),
 ('AGR-002-2026B', 'CUST-002', 'Premium IT support', 'Premium', '2026-10-01', '2027-09-30', TRUE, 'agreements/agr-002-2026b.pdf'),
 ('AGR-003-2026', 'CUST-003', 'Business IT support', 'Business', '2026-03-01', '2027-02-28', TRUE, 'agreements/agr-003-2026.pdf');
 
 -- Tukitiketit
-INSERT INTO tickets (ticket_id, customer_id, device_id, opened_at, title, description, status, resolution) VALUES
+INSERT IGNORE INTO tickets (ticket_id, customer_id, device_id, opened_at, title, description, status, resolution) VALUES
 ('HD-206', 'CUST-001', 'LT-1032', '2026-10-28 09:15:00', 'External screen stays blank', 'Display worked when connected directly to the laptop.', 'resolved', 'Replaced the display cable between the dock and monitor.'),
 ('HD-210', 'CUST-003', NULL, '2026-11-03 10:10:00', 'Sign-in problem after a phone change', 'Employee could not use their previous authentication method.', 'resolved', 'Transferred the case to the account support team, which restored access after identity verification.'),
 ('HD-214', 'CUST-002', 'LT-1043', '2026-11-09 13:20:00', 'USB-C dock disconnects', 'Keyboard and monitor disconnected when the dock cable moved.', 'resolved', 'Confirmed the issue with a second dock and replaced the faulty dock.'),

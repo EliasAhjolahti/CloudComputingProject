@@ -4,9 +4,8 @@
 # Ajo db-kontissa rootina:  bash setup.sh /root/schema.sql
 #
 # 1. Avaa MariaDB:n sisäverkkoon (bind-address = 0.0.0.0).
-# 2. Luo tietokannan schema.sql:stä, VAIN jos company_brain-kantaa ei vielä ole.
-#    (schema.sql alkaa DROP DATABASE -lauseella, joten olemassa olevaan kantaan
-#    sitä ei koskaan ajeta.)
+# 2. Luo tietokannan company_brain ja sen taulut ja esimerkkidatan schema.sql:stä,
+#    VAIN jos kantaa ei vielä ole. Olemassa olevaan kantaan ei kosketa.
 # 3. Luo API:n käyttäjän company_api, joka saa yhdistää vain api-kontista.
 #
 # Voi ajaa uudelleen: jo tehdyt vaiheet ohitetaan, eikä dataa poisteta.
@@ -60,8 +59,10 @@ else
         echo "Tietokantaa ei ole. Anna schema.sql: bash setup.sh /root/schema.sql" >&2
         exit 1
     fi
-    sql < "$SCHEMA_FILE"
-    echo "[2/3] Tietokanta $DB_NAME luotu tiedostosta $SCHEMA_FILE"
+    sql -e "CREATE DATABASE $DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+    # schema.sql ei itse luo eikä valitse kantaa, joten kanta annetaan tässä.
+    sql "$DB_NAME" < "$SCHEMA_FILE"
+    echo "[2/3] Tietokanta $DB_NAME luotu, taulut ja data tiedostosta $SCHEMA_FILE"
 fi
 
 # --- 3. API:n käyttäjä ------------------------------------------------------
