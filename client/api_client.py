@@ -31,7 +31,7 @@ class ApiClient:
         self.session = requests.Session()
 
     def _get(self, path, params=None):
-        """Send a GET request and return the decoded JSON body.
+        """Send a GET request and return the response.
 
         All network and HTTP problems are turned into ApiError, so the UI
         only has to handle one exception type.
@@ -41,7 +41,7 @@ class ApiClient:
             response = self.session.get(url, params=params, timeout=self.timeout)
             # Turn 4xx/5xx status codes into requests.HTTPError.
             response.raise_for_status()
-            return response.json()
+            return response
         except requests.Timeout:
             # The server accepted the connection but did not answer in time.
             raise ApiError(f"API ei vastannut ajoissa ({url})") from None
@@ -57,13 +57,22 @@ class ApiClient:
             except (ValueError, KeyError, TypeError):
                 message = f"API palautti virheen {status}"
             raise ApiError(message, status) from None
+        except requests.RequestException:
+            # Anything else, e.g. the connection broke in the middle.
+            raise ApiError(f"API-kutsu epäonnistui ({url})") from None
+
+    def _get_json(self, path, params=None):
+        """Send a GET request and return the decoded JSON body."""
+        response = self._get(path, params)
+        try:
+            return response.json()
         except ValueError:
             # The body was not valid JSON (e.g. an HTML error page).
             raise ApiError("API palautti virheellistä dataa") from None
 
     def health(self):
         """GET /api/health. Returns {"status": "ok"} when the API is up."""
-        return self._get("/api/health")
+        return self._get_json("/api/health")
 
     def search_customers(self, q=""):
         """GET /api/customers?q=. Search by name or ID; empty q returns all.
@@ -71,20 +80,39 @@ class ApiClient:
         Returns a list of dicts with the keys customer_id,
         organisation_name, support_email and site.
         """
-        return self._get("/api/customers", params={"q": q})
+        return self._get_json("/api/customers", params={"q": q})
 
     def get_customer(self, customer_id):
         """GET /api/customers/<id>. One customer with the lists laptops,
         agreements (each with an `active` flag) and tickets."""
-        return self._get(f"/api/customers/{_path(customer_id)}")
+        return self._get_json(f"/api/customers/{_path(customer_id)}")
 
     def get_laptop(self, device_id):
         """GET /api/laptops/<id>. One laptop with its owner (`owner`)."""
-        return self._get(f"/api/laptops/{_path(device_id)}")
+        return self._get_json(f"/api/laptops/{_path(device_id)}")
 
     def get_laptop_tickets(self, device_id):
         """GET /api/laptops/<id>/tickets. The laptop's tickets, newest first."""
-        return self._get(f"/api/laptops/{_path(device_id)}/tickets")
+        return self._get_json(f"/api/laptops/{_path(device_id)}/tickets")
+
+    def get_agreement_pdf(self, agreement_id):
+        """GET /api/agreements/<id>/pdf. The PDF file's content as bytes."""
+        content = self._get(f"/api/agreements/{_path(agreement_id)}/pdf").content
+        if not content.startswith(b"%PDF"):
+            raise ApiError("API ei palauttanut PDF-tiedostoa")
+        return content
+
+    def search_guides(self, q=""):
+        """GET /api/guides?q=. Search titles and content; empty q returns all.
+
+        Returns a list of dicts with guide_id, title and updated_at.
+        """
+        return self._get_json("/api/guides", params={"q": q})
+
+    def get_guide(self, guide):
+        """GET /api/guides/<id or slug>. One guide with its Markdown text
+        (content_md). Links between guides use the slug."""
+        return self._get_json(f"/api/guides/{_path(str(guide))}")
 
 
 def _path(value):

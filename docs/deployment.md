@@ -185,7 +185,7 @@ Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
 | Polku | Toiminta |
 |---|---|
 | `/api/` | Välitetään sellaisenaan Flask-API:lle osoitteeseen `10.0.3.117:5000` |
-| muut | `404` |
+| muut | Web frontendin tiedostot hakemistosta `/var/www/company-brain`, muuten `404` |
 
 Asennus (asetustiedosto kopioidaan omalta koneelta repon juuresta):
 
@@ -202,6 +202,12 @@ nginx -t && systemctl reload nginx
 ```
 
 `nginx -t` tarkistaa asetukset ennen käyttöönottoa. `reload` lukee ne uudelleen katkaisematta käynnissä olevia yhteyksiä.
+
+### Web frontend
+
+- Nginx palvelee selainkäyttöliittymän tiedostot hakemistosta `/var/www/company-brain` ja välittää `/api/`-pyynnöt Flaskille.
+- Ota käyttöliittymä käyttöön kopioimalla `web`-hakemiston sisältö proxy-kontissa hakemistoon `/var/www/company-brain` ja asentamalla `deploy/proxy/company-brain.conf` Nginxin sivuasetukseksi. Tarkista asetus ja lataa Nginx uudelleen komennoilla `nginx -t && systemctl reload nginx`.
+- Avaa proxy-kontin julkinen osoite selaimessa. Käyttöliittymä käyttää saman osoitteen `/api/`-polkua, joten erillistä API-osoitteen asetusta tai CORS-määritystä ei tarvita.
 
 ## Asiakassovellus
 
@@ -238,6 +244,7 @@ Ilman `.env`-tiedostoa sovellus käyttää osoitetta `http://localhost:5000` (pa
 | API vastaa Nginxin kautta | selain | `http://<proxy-osoite>/api/health` | `{"status":"ok"}` |
 | API saa dataa kannasta | selain | `http://<proxy-osoite>/api/customers` | 3 asiakasta JSONina |
 | Ohjeet tuotu | selain | `http://<proxy-osoite>/api/guides` | lista ohjeista |
+| Web frontend | selain | `http://<proxy-osoite>/` | Company Brain -sivu aukeaa |
 | Nginxin asetukset | proxy | `nginx -t` | `syntax is ok`, `test is successful` |
 | Asiakassovellus | oma kone | `python main.py` | asiakaslista latautuu |
 | Kanta rajattu | proxy | `mysql -h 10.0.3.118 -u company_api -p company_brain` | `ERROR 1130 ... not allowed` |

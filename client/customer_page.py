@@ -32,6 +32,7 @@ def _clear(layout):
 class CustomerPage(QWidget):
     laptop_requested = Signal(str)   # device ID: open the laptop page
     ticket_requested = Signal(dict)  # ticket dict: show the ticket dialog
+    pdf_requested = Signal(str)      # agreement ID: open the agreement PDF
 
     def __init__(self):
         super().__init__()
@@ -108,10 +109,11 @@ class CustomerPage(QWidget):
             status_label = label(status, "statusCurrent" if agreement["active"] else "statusOther")
             period = f"{format_date(agreement['valid_from'])} – {format_date(agreement['valid_until'])}"
 
-            # The PDF endpoint comes in issue #11; until then the button is off.
             pdf = QPushButton("Avaa PDF")
-            pdf.setEnabled(False)
-            pdf.setToolTip("PDF:n avaaminen tulossa (#11)")
+            pdf.clicked.connect(
+                lambda _=False, agreement_id=agreement["agreement_id"]:
+                self.pdf_requested.emit(agreement_id)
+            )
 
             self.agreements.addWidget(label(agreement["title"]), row, 0)
             self.agreements.addWidget(label(agreement["agreement_id"]), row, 1)
