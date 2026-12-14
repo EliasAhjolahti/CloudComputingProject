@@ -66,6 +66,11 @@ apt update
 apt install -y nginx
 ```
 
+### Web frontend
+
+- Nginx palvelee selainkäyttöliittymän tiedostot hakemistosta `/var/www/company-brain` ja välittää `/api/`-pyynnöt Flaskille.
+- Ota käyttöliittymä käyttöön kopioimalla `web`-hakemiston sisältö proxy-kontissa hakemistoon `/var/www/company-brain` ja asentamalla `deploy/proxy/company-brain.conf` Nginxin sivuasetukseksi. Tarkista asetus ja lataa Nginx uudelleen komennoilla `nginx -t && systemctl reload nginx`.
+- Avaa proxy-kontin julkinen osoite selaimessa. Käyttöliittymä käyttää saman osoitteen `/api/`-polkua, joten erillistä API-osoitteen asetusta tai CORS-määritystä ei tarvita.
 ### Reverse proxy
 
 Asetus: [`deploy/proxy/company-brain.conf`](../deploy/proxy/company-brain.conf)
