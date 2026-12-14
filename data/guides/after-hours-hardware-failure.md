@@ -1,5 +1,9 @@
 ---
+id: GUIDE-107
 title: After-hours hardware failure and loan laptops
+version: "1.0"
+status: published
+effective_from: 2026-12-14
 ---
 # After-Hours Hardware Failure & Loan Laptops
 

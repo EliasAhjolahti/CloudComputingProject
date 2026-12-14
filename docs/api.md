@@ -75,7 +75,7 @@ Yksi asiakas sekä hänen kannettavansa, sopimuksensa ja tikettinsä.
 
 - `{customerId}` on pakollinen asiakastunnus.
 - `laptops`: laitetunnuksen mukaan järjestettynä
-- `agreements`: alkupäivän mukaan järjestettynä. `active` on `true`, jos tämä päivä on sopimuksen voimassaoloajalla.
+- `agreements`: alkupäivän mukaan järjestettynä. `active` on `true`, jos tämä päivä on sopimuksen voimassaoloajalla. `loan_laptop` on `true`, jos sopimukseen sisältyy lainakone.
 - `tickets`: uusin ensin. `device_id` on `null`, jos tiketti ei liity laitteeseen.
 
 Esimerkki: `GET /api/customers/CUST-002` (listat lyhennetty)
@@ -106,6 +106,7 @@ Esimerkki: `GET /api/customers/CUST-002` (listat lyhennetty)
       "support_plan": "Premium",
       "valid_from": "2026-10-01",
       "valid_until": "2027-09-30",
+      "loan_laptop": true,
       "active": true
     }
   ],
@@ -231,7 +232,7 @@ Sopimusten tunnukset saa asiakkaan tiedoista: `GET /api/customers/{customerId}` 
 
 ## GET /api/guides
 
-Hakee ohjeita otsikosta ja sisällöstä. Kirjainkoolla ei ole väliä. Tulokset otsikon mukaan aakkosjärjestyksessä, enintään 50. Lista ei sisällä ohjeen tekstiä: hae se `GET /api/guides/{guideId}`.
+Hakee ohjeita otsikosta ja sisällöstä. Kirjainkoolla ei ole väliä, ja väliviiva ja välilyönti vastaavat toisiaan: `after hours` löytää myös otsikon "After-hours support". Tulokset otsikon mukaan aakkosjärjestyksessä, enintään 50. Lista ei sisällä ohjeen tekstiä: hae se `GET /api/guides/{guideId}`.
 
 | Parametri | Pakollinen | Kuvaus |
 |---|---|---|
